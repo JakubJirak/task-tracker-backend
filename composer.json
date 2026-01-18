@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4.0",
+        "doctrine/dbal": "^4.4",
         "laravel/framework": "^12.47.0",
         "laravel/sanctum": "^4.2.3",
         "nunomaduro/essentials": "^1.0.1"
@@ -24,9 +25,9 @@
         "laravel/pint": "^1.27.0",
         "mockery/mockery": "^1.6.12",
         "nunomaduro/collision": "^8.8.3",
-        "pestphp/pest": "*",
+        "pestphp/pest": ">=4.3.1",
         "pestphp/pest-plugin-browser": "^4.2.1",
-        "pestphp/pest-plugin-laravel": "*",
+        "pestphp/pest-plugin-laravel": ">=4",
         "pestphp/pest-plugin-type-coverage": "^4.0.3",
         "rector/rector": "^2.3.1"
     },
