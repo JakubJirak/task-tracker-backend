@@ -14,7 +14,8 @@ return new class extends Migration
         Schema::create('events', function (Blueprint $table) {
             $table->id();
             $table->string('title');
-            $table->string('description');
+            $table->string('description')->nullable();
+            $table->enum('event_type', ['school', 'reminder']);
             $table->timestamp('due_date');
             $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
             $table->foreignId('tag_id')->nullable()->constrained('tags');

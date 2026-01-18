@@ -12,6 +12,7 @@ final class Event extends Model
     protected $fillable = [
         'title',
         'description',
+        'event_type',
         'due_date',
         'user_id',
         'tag_id',
