@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProjectTaskRequest;
 use App\Http\Resources\ProjectTaskResource;
 use App\Models\ProjectTask;
 
-class ProjectTaskController
+final class ProjectTaskController
 {
     public function index()
     {
