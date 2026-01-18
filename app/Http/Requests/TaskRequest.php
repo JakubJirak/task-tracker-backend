@@ -16,7 +16,6 @@ final class TaskRequest extends FormRequest
             'is_completed' => ['boolean'],
             'due_date' => ['nullable', 'date'],
             'completed_at' => ['nullable', 'date'],
-            'user_id' => ['required', 'exists:users'],
             'tag_id' => ['nullable', 'exists:tags'],
         ];
     }
@@ -24,5 +23,12 @@ final class TaskRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'user_id' => $this->user()->id,
+        ]);
     }
 }

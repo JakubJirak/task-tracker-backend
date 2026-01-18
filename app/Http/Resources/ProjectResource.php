@@ -26,6 +26,7 @@ final class ProjectResource extends JsonResource
             'user_id' => $this->user_id,
             'tag_id' => $this->tag_id,
 
+            'tasks' => ProjectTaskResource::collection($this->whenLoaded('tasks')),
             'tag' => new TagResource($this->whenLoaded('tag')),
         ];
     }

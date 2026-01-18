@@ -14,12 +14,18 @@ final class TagRequest extends FormRequest
             'name' => ['required'],
             'color' => ['required'],
             'tags_type' => ['required'],
-            'user_id' => ['required', 'exists:users'],
         ];
     }
 
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'user_id' => $this->user()->id,
+        ]);
     }
 }

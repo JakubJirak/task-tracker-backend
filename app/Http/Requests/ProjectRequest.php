@@ -11,11 +11,10 @@ final class ProjectRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required'],
-            'description' => ['nullable'],
+            'title' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:255'],
             'is_completed' => ['boolean'],
             'completed_at' => ['nullable', 'date'],
-            'user_id' => ['required', 'exists:users'],
             'tag_id' => ['nullable', 'exists:tags'],
             'parent_id' => ['nullable', 'integer'],
         ];
@@ -24,5 +23,12 @@ final class ProjectRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'user_id' => $this->user()->id,
+        ]);
     }
 }

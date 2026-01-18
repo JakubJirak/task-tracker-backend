@@ -11,10 +11,9 @@ final class EventRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => ['required'],
+            'title' => ['required', 'string', 'max:255'],
             'description' => ['required'],
             'due_date' => ['required', 'date'],
-            'user_id' => ['required', 'exists:users'],
             'tag_id' => ['nullable', 'exists:tags'],
         ];
     }
@@ -22,5 +21,12 @@ final class EventRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'user_id' => $this->user()->id,
+        ]);
     }
 }
