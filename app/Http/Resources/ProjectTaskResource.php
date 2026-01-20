@@ -19,12 +19,12 @@ final class ProjectTaskResource extends JsonResource
             'description' => $this->description,
             'is_completed' => $this->is_completed,
             'completed_at' => $this->completed_at,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
 
             'project_id' => $this->project_id,
 
-            'project' => new ProjectResource($this->whenLoaded('project')),
+            'project' => $this->whenLoaded('project', fn () => new ProjectResource($this->project)),
         ];
     }
 }

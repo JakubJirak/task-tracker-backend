@@ -19,13 +19,9 @@ final class EventResource extends JsonResource
             'description' => $this->description,
             'event_type' => $this->event_type,
             'due_date' => $this->due_date,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
-
-            //            'user_id' => $this->user_id,
-            //            'tag_id' => $this->tag_id,
-
-            'tag' => new TagResource($this->whenLoaded('tag')),
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
+            'tag' => $this->whenLoaded('tag', fn () => new TagResource($this->tag)),
         ];
     }
 }

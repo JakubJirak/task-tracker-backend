@@ -15,7 +15,7 @@ final class EventRequest extends FormRequest
             'description' => ['required', 'nullable', 'string'],
             'event_type' => ['required', 'in:school,reminder'],
             'due_date' => ['required', 'date'],
-            'tag_id' => ['nullable', 'exists:tags'],
+            'tag_id' => ['nullable', 'exists:tags,id'],
         ];
     }
 

@@ -18,8 +18,8 @@ final class TagResource extends JsonResource
             'name' => $this->name,
             'color' => $this->color,
             'tags_type' => $this->tags_type,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
 
             //            'user_id' => $this->user_id,
         ];

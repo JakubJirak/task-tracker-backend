@@ -16,7 +16,7 @@ final class TaskRequest extends FormRequest
             'is_completed' => ['boolean'],
             'due_date' => ['nullable', 'date'],
             'completed_at' => ['nullable', 'date'],
-            'tag_id' => ['nullable', 'exists:tags'],
+            'tag_id' => ['nullable', 'exists:tags,id'],
         ];
     }
 

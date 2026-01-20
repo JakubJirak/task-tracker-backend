@@ -20,13 +20,13 @@ final class TaskResource extends JsonResource
             'is_completed' => $this->is_completed,
             'due_date' => $this->due_date,
             'completed_at' => $this->completed_at,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
 
             //            'user_id' => $this->user_id,
             //            'tag_id' => $this->tag_id,
 
-            'tag' => new TagResource($this->whenLoaded('tag')),
+            'tag' => $this->whenLoaded('tag', fn () => new TagResource($this->tag)),
         ];
     }
 }

@@ -15,7 +15,7 @@ final class ProjectTaskRequest extends FormRequest
             'description' => ['nullable'],
             'is_completed' => ['boolean'],
             'completed_at' => ['nullable', 'date'],
-            'project_id' => ['required', 'exists:projects'],
+            'project_id' => ['required', 'exists:projects,id'],
         ];
     }
 

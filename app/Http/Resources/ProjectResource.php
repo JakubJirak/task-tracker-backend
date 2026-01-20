@@ -20,14 +20,14 @@ final class ProjectResource extends JsonResource
             'is_completed' => $this->is_completed,
             'completed_at' => $this->completed_at,
             'parent_id' => $this->parent_id,
-            'created_at' => $this->created_at,
-            'updated_at' => $this->updated_at,
+            'created_at' => $this->created_at?->toISOString(),
+            'updated_at' => $this->updated_at?->toISOString(),
 
             //            'user_id' => $this->user_id,
             //            'tag_id' => $this->tag_id,
 
-            'tasks' => ProjectTaskResource::collection($this->whenLoaded('tasks')),
-            'tag' => new TagResource($this->whenLoaded('tag')),
+            'tasks' => $this->whenLoaded('tasks', fn () => ProjectTaskResource::collection($this->tasks)),
+            'tag' => $this->whenLoaded('tag', fn () => new TagResource($this->tag)),
         ];
     }
 }
