@@ -13,7 +13,7 @@ final class TagRequest extends FormRequest
         return [
             'name' => ['required'],
             'color' => ['required'],
-            'tags_type' => ['required'],
+            'tags_type' => ['required', 'in:school,reminder,project,task'],
         ];
     }
 
@@ -24,6 +24,11 @@ final class TagRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $user = $this->user();
+        if ($user === null) {
+            return;
+        }
+
         $this->merge([
             'user_id' => $this->user()->id,
         ]);
