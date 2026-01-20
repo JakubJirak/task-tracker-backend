@@ -18,7 +18,7 @@ final class ProjectController
 
     public function store(ProjectRequest $request)
     {
-        return new ProjectResource(Project::create($request->validated())->load('tag'));
+        return new ProjectResource(Project::create($request->validated())->load('tag')->get());
     }
 
     public function show(Project $project)

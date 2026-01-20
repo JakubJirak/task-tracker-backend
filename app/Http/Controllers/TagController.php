@@ -7,29 +7,54 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TagRequest;
 use App\Http\Resources\TagResource;
 use App\Models\Tag;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
 
 final class TagController
 {
-    public function index()
+    public function index(Request $request): JsonResponse|AnonymousResourceCollection
     {
-        return TagResource::collection(Auth::user()->tags());
+        $user = Auth::user();
+        if ($user === null) {
+            abort(403);
+        }
+
+        if ($request->has('tags_type')) {
+            $tags = $user->tags()->where('tags_type', $request->tags_type)->get();
+
+            return TagResource::collection($tags);
+        }
+
+        $tags = $user->tags()->get()->groupBy('tags_type');
+
+        return response()->json([
+            'project' => TagResource::collection($tags->get('project', collect())),
+            'reminder' => TagResource::collection($tags->get('reminder', collect())),
+            'school' => TagResource::collection($tags->get('school', collect())),
+            'task' => TagResource::collection($tags->get('task', collect())),
+        ]);
     }
 
-    public function store(TagRequest $request)
+    public function store(TagRequest $request): TagResource
     {
-        return new TagResource(Tag::create($request->validated()));
+        return new TagResource(Tag::create([
+            ...$request->validated(),
+            'user_id' => Auth::id(),
+        ]));
     }
 
-    public function show(Tag $tag)
+    public function show(Tag $tag): TagResource
     {
         if ($tag->user_id !== Auth::id()) {
             abort(403);
         }
+
         return new TagResource($tag);
     }
 
-    public function update(TagRequest $request, Tag $tag)
+    public function update(TagRequest $request, Tag $tag): TagResource
     {
         if ($tag->user_id !== Auth::id()) {
             abort(403);
@@ -39,7 +64,7 @@ final class TagController
         return new TagResource($tag);
     }
 
-    public function destroy(Tag $tag)
+    public function destroy(Tag $tag): JsonResponse
     {
         if ($tag->user_id !== Auth::id()) {
             abort(403);

@@ -18,7 +18,7 @@ final class EventController
 
     public function store(EventRequest $request)
     {
-        return new EventResource(Event::create($request->validated())->load('tag'));
+        return new EventResource(Event::create($request->validated())->load('tag')->get());
     }
 
     public function show(Event $event)

@@ -13,7 +13,11 @@ final class TaskController
 {
     public function index()
     {
-        return TaskResource::collection(Auth::user()->tasks()->with('tag'));
+        $user = Auth::user();
+        if ($user === null) {
+            abort(403);
+        }
+        return TaskResource::collection($user->tasks()->with('tag')->get());
     }
 
     public function store(TaskRequest $request)
