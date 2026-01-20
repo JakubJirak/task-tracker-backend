@@ -18,7 +18,12 @@ final class EventController
 
     public function store(EventRequest $request)
     {
-        return new EventResource(Event::create($request->validated())->load('tag')->get());
+        $event = Event::create([
+            ...$request->validated(),
+            'user_id' => Auth::id(),
+        ]);
+
+        return new EventResource($event->load('tag'));
     }
 
     public function show(Event $event)
@@ -26,14 +31,15 @@ final class EventController
         if ($event->user_id !== Auth::id()) {
             abort(403);
         }
-        return new EventResource($event)->load('tag');
+
+        return new EventResource($event->load('tag'));
     }
 
     public function update(EventRequest $request, Event $event)
     {
         $event->update($request->validated());
 
-        return new EventResource($event)->load('tag');
+        return new EventResource($event->load('tag'));
     }
 
     public function destroy(Event $event)
