@@ -23,8 +23,8 @@ final class TaskResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
 
-            'user_id' => $this->user_id,
-            'tag_id' => $this->tag_id,
+            //            'user_id' => $this->user_id,
+            //            'tag_id' => $this->tag_id,
 
             'tag' => new TagResource($this->whenLoaded('tag')),
         ];

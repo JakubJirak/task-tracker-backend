@@ -17,7 +17,7 @@ final class ProjectTaskController
         if ($project->user_id !== Auth::id()) {
             abort(403);
         }
-        return ProjectTaskResource::collection($project->tasks());
+        return ProjectTaskResource::collection($project->tasks()->get());
     }
 
     public function store(ProjectTaskRequest $request)
