@@ -31,7 +31,7 @@ final class Event extends Model
     protected function casts(): array
     {
         return [
-            'due_date' => 'timestamp',
+            'due_date' => 'datetime',
         ];
     }
 }
