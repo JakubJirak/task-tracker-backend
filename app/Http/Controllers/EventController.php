@@ -22,12 +22,21 @@ final class EventController
         }
 
         if ($request->has('event_type')) {
-            $events = $user->events()->where('event_type', $request->event_type)->with('tag')->get();
+            $events = $user->events()
+                ->where('event_type', $request->event_type)
+                ->with('tag')
+                ->orderBy('due_date', 'desc')
+                ->get();
 
             return EventResource::collection($events);
         }
 
-        return EventResource::collection($user->events()->with('tag')->get());
+        return EventResource::collection(
+            $user->events()
+                ->with('tag')
+                ->orderBy('due_date', 'desc')
+                ->get()
+        );
     }
 
     public function store(EventRequest $request)
