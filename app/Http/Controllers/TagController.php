@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\TagIndexRequest;
 use App\Http\Requests\TagRequest;
 use App\Http\Resources\TagResource;
 use App\Models\Tag;
@@ -14,7 +15,7 @@ use Illuminate\Support\Facades\Auth;
 
 final class TagController
 {
-    public function index(Request $request): JsonResponse|AnonymousResourceCollection
+    public function index(TagIndexRequest $request): JsonResponse|AnonymousResourceCollection
     {
         $user = Auth::user();
         if ($user === null) {
@@ -30,10 +31,10 @@ final class TagController
         $tags = $user->tags()->get()->groupBy('tags_type');
 
         return response()->json([
-            'project' => TagResource::collection($tags->get('project', collect())),
-            'reminder' => TagResource::collection($tags->get('reminder', collect())),
-            'school' => TagResource::collection($tags->get('school', collect())),
-            'task' => TagResource::collection($tags->get('task', collect())),
+            'project' => TagResource::collection($tags->get('project', collect()))->resolve(),
+            'reminder' => TagResource::collection($tags->get('reminder', collect()))->resolve(),
+            'school' => TagResource::collection($tags->get('school', collect()))->resolve(),
+            'task' => TagResource::collection($tags->get('task', collect()))->resolve(),
         ]);
     }
 

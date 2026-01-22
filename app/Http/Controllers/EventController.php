@@ -4,16 +4,30 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\EventIndexRequest;
 use App\Http\Requests\EventRequest;
 use App\Http\Resources\EventResource;
 use App\Models\Event;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
 
 final class EventController
 {
-    public function index()
+    public function index(EventIndexRequest $request): AnonymousResourceCollection
     {
-        return EventResource::collection(Auth::user()->events()->with('tag')->get());
+        $user = Auth::user();
+        if ($user === null) {
+            abort(403);
+        }
+
+        if ($request->has('event_type')) {
+            $events = $user->events()->where('event_type', $request->event_type)->with('tag')->get();
+
+            return EventResource::collection($events);
+        }
+
+        return EventResource::collection($user->events()->with('tag')->get());
     }
 
     public function store(EventRequest $request)
