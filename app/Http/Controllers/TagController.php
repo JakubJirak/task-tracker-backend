@@ -9,7 +9,6 @@ use App\Http\Requests\TagRequest;
 use App\Http\Resources\TagResource;
 use App\Models\Tag;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
 
@@ -70,6 +69,18 @@ final class TagController
         if ($tag->user_id !== Auth::id()) {
             abort(403);
         }
+
+        // Check if tag is being used in any events, tasks, or projects
+        $isUsed = $tag->events()->exists()
+            || $tag->tasks()->exists()
+            || $tag->projects()->exists();
+
+        if ($isUsed) {
+            return response()->json([
+                'message' => 'Tag nelze smazat, protože je používán.',
+            ], 422);
+        }
+
         $tag->delete();
 
         return response()->json();
