@@ -22,6 +22,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::apiResource('tasks', TaskController::class);
         Route::apiResource('projects.tasks', ProjectTaskController::class);
         Route::apiResource('events', EventController::class);
+
+        Route::post('tasks/{task}/complete', [TaskController::class, 'completeTask'])->name('tasks.complete');
+        Route::post('tasks/{task}/reopen', [TaskController::class, 'reopenTask'])->name('tasks.reopen');
     });
 });
 
