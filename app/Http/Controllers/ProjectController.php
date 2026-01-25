@@ -7,39 +7,51 @@ namespace App\Http\Controllers;
 use App\Http\Requests\ProjectRequest;
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
 
 final class ProjectController
 {
-    public function index()
+    public function index(): AnonymousResourceCollection
     {
-        return ProjectResource::collection(Auth::user()->projects()->with('tag')->with('tasks')->get());
+        $user = Auth::user();
+        if ($user === null) {
+            abort(403);
+        }
+
+        return ProjectResource::collection($user->projects()->with('tag')->with('tasks')->get());
     }
 
-    public function store(ProjectRequest $request)
+    public function store(ProjectRequest $request): ProjectResource
     {
-        return new ProjectResource(Project::create($request->validated())->load('tag')->get());
+        $project = Project::create([
+            ...$request->validated(),
+            'user_id' => Auth::id(),
+        ]);
+
+        return new ProjectResource($project->load('tag'));
     }
 
-    public function show(Project $project)
+    public function show(Project $project): ProjectResource
     {
         if ($project->user_id !== Auth::id()) {
             abort(403);
         }
-        return new ProjectResource($project)->load('tag');
+        return new ProjectResource($project->load('tag'));
     }
 
-    public function update(ProjectRequest $request, Project $project)
+    public function update(ProjectRequest $request, Project $project): ProjectResource
     {
         if ($project->user_id !== Auth::id()) {
             abort(403);
         }
         $project->update($request->validated());
 
-        return new ProjectResource($project)->load('tag');
+        return new ProjectResource($project->load('tag'));
     }
 
-    public function destroy(Project $project)
+    public function destroy(Project $project): JsonResponse
     {
         if ($project->user_id !== Auth::id()) {
             abort(403);
