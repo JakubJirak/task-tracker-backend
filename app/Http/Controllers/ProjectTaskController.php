@@ -8,7 +8,6 @@ use App\Http\Requests\ProjectTaskRequest;
 use App\Http\Resources\ProjectTaskResource;
 use App\Models\Project;
 use App\Models\ProjectTask;
-use App\Models\Task;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
@@ -20,6 +19,7 @@ final class ProjectTaskController
         if ($project->user_id !== Auth::id()) {
             abort(403);
         }
+
         return ProjectTaskResource::collection($project->tasks()->get());
     }
 
@@ -37,11 +37,16 @@ final class ProjectTaskController
         if ($project->user_id !== Auth::id()) {
             abort(403);
         }
+
         return new ProjectTaskResource($task);
     }
 
-    public function update(ProjectTaskRequest $request, ProjectTask $task): ProjectTaskResource
+    public function update(ProjectTaskRequest $request, Project $project, ProjectTask $task): ProjectTaskResource
     {
+        if ($project->user_id !== Auth::id()) {
+            abort(403);
+        }
+
         $task->update($request->validated());
 
         return new ProjectTaskResource($task);
