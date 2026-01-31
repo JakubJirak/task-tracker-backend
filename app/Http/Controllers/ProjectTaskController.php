@@ -25,6 +25,10 @@ final class ProjectTaskController
 
     public function store(Project $project, ProjectTaskRequest $request): ProjectTaskResource
     {
+        if ($project->user_id !== Auth::id()) {
+            abort(403);
+        }
+
         if ($request->project_id !== $project->id) {
             abort(400, 'Id projektu v těle požadavku neodpovídá id projektu v URL.');
         }
