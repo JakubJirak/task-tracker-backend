@@ -35,6 +35,16 @@ final class Project extends Model
         return $this->hasMany(ProjectTask::class);
     }
 
+    public function subprojects(): HasMany
+    {
+        return $this->hasMany(Project::class, 'parent_id');
+    }
+
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'parent_id');
+    }
+
     protected function casts(): array
     {
         return [

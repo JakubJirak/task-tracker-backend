@@ -20,7 +20,9 @@ final class ProjectController
             abort(403);
         }
 
-        return ProjectResource::collection($user->projects()->with('tag')->with('tasks')->get());
+        $projects = $user->projects()->where('parent_id', null)->with('tag')->get();
+
+        return ProjectResource::collection($projects);
     }
 
     public function store(ProjectRequest $request): ProjectResource
@@ -30,7 +32,7 @@ final class ProjectController
             'user_id' => Auth::id(),
         ]);
 
-        return new ProjectResource($project->load('tag'));
+        return new ProjectResource($project->load('tag', 'subprojects.tasks', 'subprojects.tag'));
     }
 
     public function show(Project $project): ProjectResource
@@ -38,7 +40,7 @@ final class ProjectController
         if ($project->user_id !== Auth::id()) {
             abort(403);
         }
-        return new ProjectResource($project->load('tag'));
+        return new ProjectResource($project->load('tag', 'tasks', 'subprojects.tasks', 'subprojects.tag'));
     }
 
     public function update(ProjectRequest $request, Project $project): ProjectResource

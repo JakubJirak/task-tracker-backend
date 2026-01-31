@@ -19,6 +19,14 @@ final class ProjectResource extends JsonResource
             'description' => $this->description,
             'is_completed' => $this->is_completed,
             'completed_at' => $this->completed_at,
+            'completion_percentage' => $this->whenLoaded('tasks', function () {
+                $totalTasks = $this->tasks->count();
+                if ($totalTasks === 0) {
+                    return 0;
+                }
+                $completedTasks = $this->tasks->where('is_completed', true)->count();
+                return round(($completedTasks / $totalTasks) * 100, 2);
+            }),
             'parent_id' => $this->parent_id,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
@@ -28,6 +36,8 @@ final class ProjectResource extends JsonResource
 
             'tasks' => $this->whenLoaded('tasks', fn () => ProjectTaskResource::collection($this->tasks)),
             'tag' => $this->whenLoaded('tag', fn () => new TagResource($this->tag)),
+            'subprojects' => $this->whenLoaded('subprojects', fn () => ProjectResource::collection($this->subprojects)),
+
         ];
     }
 }

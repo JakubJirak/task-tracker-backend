@@ -69,8 +69,7 @@ final class TagController
         if ($tag->user_id !== Auth::id()) {
             abort(403);
         }
-
-        // Check if tag is being used in any events, tasks, or projects
+        
         $isUsed = $tag->events()->exists()
             || $tag->tasks()->exists()
             || $tag->projects()->exists();
