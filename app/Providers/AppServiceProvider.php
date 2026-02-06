@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Models\ProjectTask;
+use App\Models\Task;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -31,13 +32,17 @@ final class AppServiceProvider extends ServiceProvider
         // Scoped binding for project tasks
         Route::bind('task', function ($value) {
             $project = request()->route('project');
-            if ($project) {
+            if ($project !== null) {
+                // This is a nested route like /projects/{project}/tasks/{task}
                 $projectId = is_object($project) ? $project->id : $project;
+
                 return ProjectTask::where('id', $value)
                     ->where('project_id', $projectId)
                     ->firstOrFail();
             }
-            return ProjectTask::findOrFail($value);
+
+            // This is a standalone route like /tasks/{task}
+            return Task::findOrFail($value);
         });
     }
 }
