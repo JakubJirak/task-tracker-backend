@@ -20,7 +20,7 @@ final class ProjectController
             abort(403);
         }
 
-        $projects = $user->projects()->where('parent_id', null)->with('tag')->get();
+        $projects = $user->projects()->where('parent_id', null)->with('tag', 'tasks')->get();
 
         return ProjectResource::collection($projects);
     }
