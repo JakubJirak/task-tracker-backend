@@ -62,4 +62,27 @@ final class ProjectController
 
         return response()->json();
     }
+
+    public function breadcrumb(Project $project): JsonResponse
+    {
+        if ($project->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $breadcrumbs = [];
+        $currentProject = $project->load('parent');
+
+        // Build breadcrumb trail from current project to root
+        while ($currentProject !== null) {
+            array_unshift($breadcrumbs, [
+                'id' => $currentProject->id,
+                'title' => $currentProject->title,
+            ]);
+
+            // Move to parent
+            $currentProject = $currentProject->parent?->load('parent');
+        }
+
+        return response()->json($breadcrumbs);
+    }
 }

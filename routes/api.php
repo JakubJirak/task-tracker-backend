@@ -18,6 +18,10 @@ Route::middleware(['auth:sanctum'])->get('/user', function (Request $request) {
 Route::middleware(['auth:sanctum'])->group(function () {
     Route::prefix('v1')->group(function () {
         Route::apiResource('tags', TagController::class);
+
+        // Project breadcrumb route must be before the resource route
+        Route::get('projects/{project}/breadcrumb', [ProjectController::class, 'breadcrumb'])->name('projects.breadcrumb');
+
         Route::apiResource('projects', ProjectController::class);
         Route::apiResource('tasks', TaskController::class);
         Route::apiResource('projects.tasks', ProjectTaskController::class);
