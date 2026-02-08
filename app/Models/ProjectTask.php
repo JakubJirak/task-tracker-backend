@@ -90,6 +90,26 @@ final class ProjectTask extends Model
             return;
         }
 
+        // Update this project
+        $this->updateSingleProject($project);
+
+        // Update all parent projects up the chain
+        $currentProject = $project;
+        while ($currentProject->parent_id !== null) {
+            $parent = $currentProject->parent;
+            if ($parent === null) {
+                break;
+            }
+            $this->updateSingleProject($parent);
+            $currentProject = $parent;
+        }
+    }
+
+    /**
+     * Update a single project's completion status
+     */
+    private function updateSingleProject(Project $project): void
+    {
         // Count all tasks in this project and its subprojects
         $projectIds = $this->getAllProjectIds($project->id);
 

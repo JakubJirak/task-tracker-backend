@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
 
 final class ProjectController
 {
-    public function index(): AnonymousResourceCollection
+    public function index(): JsonResponse
     {
         $user = Auth::user();
         if ($user === null) {
@@ -25,7 +25,13 @@ final class ProjectController
             ->with('tag', 'tasks')
             ->get();
 
-        return ProjectResource::collection($projects);
+        $completed = $projects->where('is_completed', true)->values();
+        $uncompleted = $projects->where('is_completed', false)->values();
+
+        return response()->json([
+            'completed' => ProjectResource::collection($completed),
+            'uncompleted' => ProjectResource::collection($uncompleted),
+        ]);
     }
 
 
