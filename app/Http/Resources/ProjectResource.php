@@ -19,15 +19,7 @@ final class ProjectResource extends JsonResource
             'description' => $this->description,
             'is_completed' => $this->is_completed,
             'completed_at' => $this->completed_at,
-            'completion_percentage' => $this->whenLoaded('tasks', function () {
-                [$totalTasks, $completedTasks] = $this->countAllTasks($this->resource);
-
-                if ($totalTasks === 0) {
-                    return 0;
-                }
-
-                return round(($completedTasks / $totalTasks) * 100);
-            }),
+            'completion_percentage' => $this->calculateCompletionPercentage(),
             'parent_id' => $this->parent_id,
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),
@@ -42,23 +34,63 @@ final class ProjectResource extends JsonResource
         ];
     }
 
-    private function countAllTasks(Project $project): array
+    /**
+     * Calculate completion percentage using database queries (doesn't require loaded relationships)
+     */
+    private function calculateCompletionPercentage(): int
     {
-        // Count this project's tasks
-        $totalTasks = $project->tasks->count();
-        $completedTasks = $project->tasks->where('is_completed', true)->count();
+        [$totalTasks, $completedTasks] = $this->countAllTasksRecursively($this->resource->id);
 
-        // Add tasks from subprojects if they are loaded
-        if ($project->relationLoaded('subprojects')) {
-            foreach ($project->subprojects as $subproject) {
-                if ($subproject->relationLoaded('tasks')) {
-                    [$subTotal, $subCompleted] = $this->countAllTasks($subproject);
-                    $totalTasks += $subTotal;
-                    $completedTasks += $subCompleted;
-                }
-            }
+        if ($totalTasks === 0) {
+            return 0;
         }
 
-        return [$totalTasks, $completedTasks];
+        return (int) round(($completedTasks / $totalTasks) * 100);
+    }
+
+    /**
+     * Recursively count all tasks in this project and subprojects using database queries
+     */
+    private function countAllTasksRecursively(int $projectId): array
+    {
+        $totalTasks = 0;
+        $completedTasks = 0;
+
+        // Get all descendant project IDs (including this project)
+        $projectIds = $this->getAllDescendantProjectIds($projectId);
+        $projectIds[] = $projectId; // Include the current project
+
+        // Count tasks for all projects in one query
+        $taskCounts = \DB::table('project_tasks')
+            ->whereIn('project_id', $projectIds)
+            ->selectRaw('
+                COUNT(*) as total,
+                SUM(CASE WHEN is_completed = true THEN 1 ELSE 0 END) as completed
+            ')
+            ->first();
+
+        $totalTasks = $taskCounts->total ?? 0;
+        $completedTasks = $taskCounts->completed ?? 0;
+
+        return [(int) $totalTasks, (int) $completedTasks];
+    }
+
+    /**
+     * Get all descendant project IDs recursively
+     */
+    private function getAllDescendantProjectIds(int $projectId): array
+    {
+        $descendants = [];
+        $children = \DB::table('projects')
+            ->where('parent_id', $projectId)
+            ->pluck('id')
+            ->toArray();
+
+        foreach ($children as $childId) {
+            $descendants[] = $childId;
+            $descendants = array_merge($descendants, $this->getAllDescendantProjectIds($childId));
+        }
+
+        return $descendants;
     }
 }

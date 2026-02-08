@@ -20,10 +20,14 @@ final class ProjectController
             abort(403);
         }
 
-        $projects = $user->projects()->where('parent_id', null)->with('tag', 'tasks')->get();
+        $projects = $user->projects()
+            ->where('parent_id', null)
+            ->with('tag', 'tasks')
+            ->get();
 
         return ProjectResource::collection($projects);
     }
+
 
     public function store(ProjectRequest $request): ProjectResource
     {
@@ -40,6 +44,7 @@ final class ProjectController
         if ($project->user_id !== Auth::id()) {
             abort(403);
         }
+
         return new ProjectResource($project->load('tag', 'tasks', 'subprojects.tasks', 'subprojects.tag'));
     }
 
