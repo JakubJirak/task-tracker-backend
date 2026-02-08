@@ -20,24 +20,7 @@ final class ProjectResource extends JsonResource
             'is_completed' => $this->is_completed,
             'completed_at' => $this->completed_at,
             'completion_percentage' => $this->whenLoaded('tasks', function () {
-                // Count tasks in this project
-                $totalTasks = $this->tasks->count();
-                $completedTasks = $this->tasks->where('is_completed', true)->count();
-
-                // Count tasks in subprojects if loaded
-                if ($this->relationLoaded('subprojects')) {
-                    foreach ($this->subprojects as $subproject) {
-                        if ($subproject->relationLoaded('tasks')) {
-                            $totalTasks += $subproject->tasks->count();
-                            $completedTasks += $subproject->tasks->where('is_completed', true)->count();
-
-                            // Recursively count nested subprojects
-                            if ($subproject->relationLoaded('subprojects')) {
-                                $this->countSubprojectTasks($subproject, $totalTasks, $completedTasks);
-                            }
-                        }
-                    }
-                }
+                [$totalTasks, $completedTasks] = $this->countAllTasks($this->resource);
 
                 if ($totalTasks === 0) {
                     return 0;
@@ -59,21 +42,23 @@ final class ProjectResource extends JsonResource
         ];
     }
 
-    /**
-     * Recursively count tasks from nested subprojects
-     */
-    private function countSubprojectTasks(Project $project, int &$totalTasks, int &$completedTasks): void
+    private function countAllTasks(Project $project): array
     {
-        foreach ($project->subprojects as $subproject) {
-            if ($subproject->relationLoaded('tasks')) {
-                $totalTasks += $subproject->tasks->count();
-                $completedTasks += $subproject->tasks->where('is_completed', true)->count();
+        // Count this project's tasks
+        $totalTasks = $project->tasks->count();
+        $completedTasks = $project->tasks->where('is_completed', true)->count();
 
-                // Continue recursively if there are more nested subprojects
-                if ($subproject->relationLoaded('subprojects') && $subproject->subprojects->isNotEmpty()) {
-                    $this->countSubprojectTasks($subproject, $totalTasks, $completedTasks);
+        // Add tasks from subprojects if they are loaded
+        if ($project->relationLoaded('subprojects')) {
+            foreach ($project->subprojects as $subproject) {
+                if ($subproject->relationLoaded('tasks')) {
+                    [$subTotal, $subCompleted] = $this->countAllTasks($subproject);
+                    $totalTasks += $subTotal;
+                    $completedTasks += $subCompleted;
                 }
             }
         }
+
+        return [$totalTasks, $completedTasks];
     }
 }
