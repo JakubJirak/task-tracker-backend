@@ -14,7 +14,6 @@ final class Project extends Model
         'title',
         'description',
         'is_completed',
-        'completed_at',
         'user_id',
         'tag_id',
         'parent_id',
@@ -45,51 +44,16 @@ final class Project extends Model
         return $this->belongsTo(self::class, 'parent_id');
     }
 
-    /**
-     * Update parent project completion status
-     */
-    public function updateParentCompletionStatus(): void
-    {
-        if ($this->parent_id === null) {
-            return;
-        }
-
-        $parent = $this->parent;
-        if ($parent === null) {
-            return;
-        }
-
-        $isFullyCompleted = $this->checkProjectFullyCompleted($parent);
-
-        if ($isFullyCompleted && ! $parent->is_completed) {
-            $parent->is_completed = true;
-            $parent->completed_at = now();
-            $parent->saveQuietly(); // Use saveQuietly to avoid triggering events recursively
-        } elseif (! $isFullyCompleted && $parent->is_completed) {
-            $parent->is_completed = false;
-            $parent->completed_at = null;
-            $parent->saveQuietly();
-        }
-
-        // Continue updating parent chain
-        if ($parent->parent_id !== null) {
-            $parent->updateParentCompletionStatus();
-        }
-    }
-
     protected static function booted(): void
     {
-        // When a project's is_completed is manually changed, update parent
-        self::updated(function (Project $project) {
-            if ($project->wasChanged('is_completed') && $project->parent_id !== null) {
-                $project->updateParentCompletionStatus();
-            }
-        });
-
-        // When a project is deleted, update parent completion status
-        self::deleted(function (Project $project) {
-            if ($project->parent_id !== null) {
-                $project->updateParentCompletionStatus();
+        // Set/clear completed_at when is_completed changes
+        static::saving(function (Project $project) {
+            if ($project->isDirty('is_completed')) {
+                if ($project->is_completed && $project->completed_at === null) {
+                    $project->completed_at = now();
+                } elseif (!$project->is_completed) {
+                    $project->completed_at = null;
+                }
             }
         });
     }
@@ -100,26 +64,5 @@ final class Project extends Model
             'is_completed' => 'boolean',
             'completed_at' => 'timestamp',
         ];
-    }
-
-    /**
-     * Recursively check if a project and all its subprojects are fully completed
-     */
-    private function checkProjectFullyCompleted(self $project): bool
-    {
-        // Check if this project has any incomplete tasks
-        if ($project->tasks()->where('is_completed', false)->exists()) {
-            return false;
-        }
-
-        // Check all subprojects recursively
-        $subprojects = $project->subprojects()->with('tasks')->get();
-        foreach ($subprojects as $subproject) {
-            if (! $this->checkProjectFullyCompleted($subproject)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 }

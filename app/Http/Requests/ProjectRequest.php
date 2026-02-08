@@ -14,7 +14,6 @@ final class ProjectRequest extends FormRequest
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:255'],
             'is_completed' => ['boolean'],
-            'completed_at' => ['nullable', 'date'],
             'tag_id' => ['nullable', 'exists:tags,id'],
             'parent_id' => ['nullable', 'integer'],
         ];

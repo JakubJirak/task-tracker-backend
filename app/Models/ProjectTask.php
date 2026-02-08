@@ -40,9 +40,6 @@ final class ProjectTask extends Model
         $this->is_completed = true;
         $this->completed_at = now();
         $this->save();
-
-        // Update project completion status
-        $this->updateProjectCompletionStatus();
     }
 
     public function reopenTask(): void
@@ -50,30 +47,85 @@ final class ProjectTask extends Model
         $this->is_completed = false;
         $this->completed_at = null;
         $this->save();
-
-        // Update project completion status
-        $this->updateProjectCompletionStatus();
     }
 
     protected static function booted(): void
     {
-        // Update project status when a task is created
-        self::created(function (ProjectTask $task) {
+        // Update project status when task is created, updated, or deleted
+        static::created(function (ProjectTask $task) {
             $task->updateProjectCompletionStatus();
         });
 
-        // Update project status when a task is updated
-        self::updated(function (ProjectTask $task) {
-            // Only update if is_completed changed
+        static::updated(function (ProjectTask $task) {
             if ($task->wasChanged('is_completed')) {
                 $task->updateProjectCompletionStatus();
             }
         });
 
-        // Update project status when a task is deleted
-        self::deleted(function (ProjectTask $task) {
+        static::deleted(function (ProjectTask $task) {
             $task->updateProjectCompletionStatus();
         });
+    }
+
+    /**
+     * Update project's is_completed status based on completion percentage
+     */
+    private function updateProjectCompletionStatus(): void
+    {
+        if (!$this->relationLoaded('project')) {
+            $this->load('project');
+        }
+
+        $project = $this->project;
+        if ($project === null) {
+            return;
+        }
+
+        // Count all tasks in this project and its subprojects
+        $projectIds = $this->getAllProjectIds($project->id);
+
+        $taskCounts = \DB::table('project_tasks')
+            ->whereIn('project_id', $projectIds)
+            ->selectRaw('
+                COUNT(*) as total,
+                SUM(CASE WHEN is_completed = true THEN 1 ELSE 0 END) as completed
+            ')
+            ->first();
+
+        $totalTasks = $taskCounts->total ?? 0;
+        $completedTasks = $taskCounts->completed ?? 0;
+
+        // Determine if project should be marked as completed
+        $shouldBeCompleted = $totalTasks > 0 && $totalTasks === $completedTasks;
+
+        if ($shouldBeCompleted && !$project->is_completed) {
+            $project->is_completed = true;
+            $project->completed_at = now();
+            $project->save();
+        } elseif (!$shouldBeCompleted && $project->is_completed) {
+            $project->is_completed = false;
+            $project->completed_at = null;
+            $project->save();
+        }
+    }
+
+    /**
+     * Get all project IDs including this project and all its subprojects
+     */
+    private function getAllProjectIds(int $projectId): array
+    {
+        $projectIds = [$projectId];
+
+        $children = \DB::table('projects')
+            ->where('parent_id', $projectId)
+            ->pluck('id')
+            ->toArray();
+
+        foreach ($children as $childId) {
+            $projectIds = array_merge($projectIds, $this->getAllProjectIds($childId));
+        }
+
+        return $projectIds;
     }
 
     protected function casts(): array
@@ -83,92 +135,5 @@ final class ProjectTask extends Model
             'completed_at' => 'timestamp',
         ];
     }
-
-    /**
-     * Check and update the parent project's completion status based on task completion
-     */
-    private function updateProjectCompletionStatus(): void
-    {
-        // Load the project relation if not already loaded
-        if (!$this->relationLoaded('project')) {
-            $this->load('project');
-        }
-
-        $project = $this->project;
-
-        if ($project === null) {
-            return;
-        }
-
-        // Check if all tasks in the project and its subprojects are completed
-        $isFullyCompleted = $this->checkProjectFullyCompleted($project);
-
-        if ($isFullyCompleted && !$project->is_completed) {
-            $project->is_completed = true;
-            $project->completed_at = now();
-            $project->save();
-
-            // Update parent project if exists
-            if ($project->parent_id !== null) {
-                $this->updateParentProjectStatus($project->parent);
-            }
-        } elseif (!$isFullyCompleted && $project->is_completed) {
-            $project->is_completed = false;
-            $project->completed_at = null;
-            $project->save();
-
-            // Update parent project if exists
-            if ($project->parent_id !== null) {
-                $this->updateParentProjectStatus($project->parent);
-            }
-        }
-    }
-
-    /**
-     * Recursively check if a project and all its subprojects are fully completed
-     */
-    private function checkProjectFullyCompleted(Project $project): bool
-    {
-        // Check if this project has any incomplete tasks
-        if ($project->tasks()->where('is_completed', false)->exists()) {
-            return false;
-        }
-
-        // Check all subprojects recursively
-        $subprojects = $project->subprojects()->with('tasks')->get();
-        foreach ($subprojects as $subproject) {
-            if (!$this->checkProjectFullyCompleted($subproject)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Update parent project status recursively
-     */
-    private function updateParentProjectStatus(?Project $project): void
-    {
-        if ($project === null) {
-            return;
-        }
-
-        $isFullyCompleted = $this->checkProjectFullyCompleted($project);
-
-        if ($isFullyCompleted && !$project->is_completed) {
-            $project->is_completed = true;
-            $project->completed_at = now();
-            $project->save();
-        } elseif (!$isFullyCompleted && $project->is_completed) {
-            $project->is_completed = false;
-            $project->completed_at = null;
-            $project->save();
-        }
-
-        // Continue updating parent chain
-        if ($project->parent_id !== null) {
-            $this->updateParentProjectStatus($project->parent);
-        }
-    }
 }
+
