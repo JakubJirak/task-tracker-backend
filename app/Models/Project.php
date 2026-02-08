@@ -47,11 +47,11 @@ final class Project extends Model
     protected static function booted(): void
     {
         // Set/clear completed_at when is_completed changes
-        static::saving(function (Project $project) {
+        self::saving(function (Project $project) {
             if ($project->isDirty('is_completed')) {
                 if ($project->is_completed && $project->completed_at === null) {
                     $project->completed_at = now();
-                } elseif (!$project->is_completed) {
+                } elseif (! $project->is_completed) {
                     $project->completed_at = null;
                 }
             }

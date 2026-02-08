@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use Carbon\CarbonImmutable;
+use DB;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -52,19 +53,27 @@ final class ProjectTask extends Model
     protected static function booted(): void
     {
         // Update project status when task is created, updated, or deleted
-        static::created(function (ProjectTask $task) {
+        self::created(function (ProjectTask $task) {
             $task->updateProjectCompletionStatus();
         });
 
-        static::updated(function (ProjectTask $task) {
+        self::updated(function (ProjectTask $task) {
             if ($task->wasChanged('is_completed')) {
                 $task->updateProjectCompletionStatus();
             }
         });
 
-        static::deleted(function (ProjectTask $task) {
+        self::deleted(function (ProjectTask $task) {
             $task->updateProjectCompletionStatus();
         });
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'is_completed' => 'boolean',
+            'completed_at' => 'timestamp',
+        ];
     }
 
     /**
@@ -72,7 +81,7 @@ final class ProjectTask extends Model
      */
     private function updateProjectCompletionStatus(): void
     {
-        if (!$this->relationLoaded('project')) {
+        if (! $this->relationLoaded('project')) {
             $this->load('project');
         }
 
@@ -84,7 +93,7 @@ final class ProjectTask extends Model
         // Count all tasks in this project and its subprojects
         $projectIds = $this->getAllProjectIds($project->id);
 
-        $taskCounts = \DB::table('project_tasks')
+        $taskCounts = DB::table('project_tasks')
             ->whereIn('project_id', $projectIds)
             ->selectRaw('
                 COUNT(*) as total,
@@ -98,11 +107,11 @@ final class ProjectTask extends Model
         // Determine if project should be marked as completed
         $shouldBeCompleted = $totalTasks > 0 && $totalTasks === $completedTasks;
 
-        if ($shouldBeCompleted && !$project->is_completed) {
+        if ($shouldBeCompleted && ! $project->is_completed) {
             $project->is_completed = true;
             $project->completed_at = now();
             $project->save();
-        } elseif (!$shouldBeCompleted && $project->is_completed) {
+        } elseif (! $shouldBeCompleted && $project->is_completed) {
             $project->is_completed = false;
             $project->completed_at = null;
             $project->save();
@@ -116,7 +125,7 @@ final class ProjectTask extends Model
     {
         $projectIds = [$projectId];
 
-        $children = \DB::table('projects')
+        $children = DB::table('projects')
             ->where('parent_id', $projectId)
             ->pluck('id')
             ->toArray();
@@ -127,13 +136,4 @@ final class ProjectTask extends Model
 
         return $projectIds;
     }
-
-    protected function casts(): array
-    {
-        return [
-            'is_completed' => 'boolean',
-            'completed_at' => 'timestamp',
-        ];
-    }
 }
-
