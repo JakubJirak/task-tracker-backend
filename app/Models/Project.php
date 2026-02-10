@@ -44,18 +44,18 @@ final class Project extends Model
         return $this->belongsTo(self::class, 'parent_id');
     }
 
-    protected static function booted(): void
+    public function completeProject(): void
     {
-        // Set/clear completed_at when is_completed changes
-        self::saving(function (Project $project) {
-            if ($project->isDirty('is_completed')) {
-                if ($project->is_completed && $project->completed_at === null) {
-                    $project->completed_at = now();
-                } elseif (! $project->is_completed) {
-                    $project->completed_at = null;
-                }
-            }
-        });
+        $this->is_completed = true;
+        $this->completed_at = now();
+        $this->save();
+    }
+
+    public function reopenProject(): void
+    {
+        $this->is_completed = false;
+        $this->completed_at = null;
+        $this->save();
     }
 
     protected function casts(): array

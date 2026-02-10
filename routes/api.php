@@ -30,6 +30,9 @@ Route::middleware(['auth:sanctum'])->group(function () {
         Route::post('tasks/{task}/complete', [TaskController::class, 'completeTask'])->name('tasks.complete');
         Route::post('tasks/{task}/reopen', [TaskController::class, 'reopenTask'])->name('tasks.reopen');
 
+        Route::post('projects/{project}/complete', [ProjectController::class, 'completeProject'])->name('projects.complete');
+        Route::post('projects/{project}/reopen', [ProjectController::class, 'reopenProject'])->name('projects.reopen');
+
         Route::post('projects/{project}/tasks/{task}/complete', [ProjectTaskController::class, 'completeTask'])->name('projects.tasks.complete');
         Route::post('projects/{project}/tasks/{task}/reopen', [ProjectTaskController::class, 'reopenTask'])->name('projects.tasks.reopen');
     });

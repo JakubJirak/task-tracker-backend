@@ -96,4 +96,26 @@ final class ProjectController
 
         return response()->json($breadcrumbs);
     }
+
+    public function completeProject(Project $project): JsonResponse
+    {
+        if ($project->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $project->completeProject();
+
+        return response()->json();
+    }
+
+    public function reopenProject(Project $project): JsonResponse
+    {
+        if ($project->user_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $project->reopenProject();
+
+        return response()->json();
+    }
 }
