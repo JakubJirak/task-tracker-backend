@@ -7,6 +7,9 @@ namespace App\Providers;
 use App\Models\ProjectTask;
 use App\Models\Task;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -43,6 +46,10 @@ final class AppServiceProvider extends ServiceProvider
 
             // This is a standalone route like /tasks/{task}
             return Task::findOrFail($value);
+        });
+
+        RateLimiter::for('api', function (Request $request) {
+            return Limit::perMinute(200)->by(optional($request->user())->id ?: $request->ip());
         });
     }
 }
