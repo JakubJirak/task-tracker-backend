@@ -134,128 +134,120 @@ server {
 EOF
 
 # Configure PHP-FPM
-RUN cat > /usr/local/etc/php-fpm.d/www.conf <<'EOF'
-[www]
-user = www-data
-group = www-data
-listen = 127.0.0.1:9000
-listen.owner = www-data
-listen.group = www-data
-pm = dynamic
-pm.max_children = 50
-pm.start_servers = 5
-pm.min_spare_servers = 5
-pm.max_spare_servers = 35
-pm.max_requests = 500
-clear_env = no
-EOF
+RUN printf '[www]\n\
+user = www-data\n\
+group = www-data\n\
+listen = 127.0.0.1:9000\n\
+listen.owner = www-data\n\
+listen.group = www-data\n\
+pm = dynamic\n\
+pm.max_children = 50\n\
+pm.start_servers = 5\n\
+pm.min_spare_servers = 5\n\
+pm.max_spare_servers = 35\n\
+pm.max_requests = 500\n\
+clear_env = no\n' > /usr/local/etc/php-fpm.d/www.conf
 
 # Configure PHP for production
-RUN cat > /usr/local/etc/php/conf.d/custom.ini <<'EOF'
-opcache.enable=1
-opcache.memory_consumption=256
-opcache.interned_strings_buffer=16
-opcache.max_accelerated_files=20000
-opcache.revalidate_freq=2
-opcache.fast_shutdown=1
-opcache.enable_cli=0
-upload_max_filesize = 20M
-post_max_size = 20M
-memory_limit = 256M
-max_execution_time = 300
-EOF
+RUN printf 'opcache.enable=1\n\
+opcache.memory_consumption=256\n\
+opcache.interned_strings_buffer=16\n\
+opcache.max_accelerated_files=20000\n\
+opcache.revalidate_freq=2\n\
+opcache.fast_shutdown=1\n\
+opcache.enable_cli=0\n\
+upload_max_filesize = 20M\n\
+post_max_size = 20M\n\
+memory_limit = 256M\n\
+max_execution_time = 300\n' > /usr/local/etc/php/conf.d/custom.ini
 
 # Configure Supervisor
-RUN cat > /etc/supervisor/conf.d/supervisord.conf <<'EOF'
-[supervisord]
-nodaemon=true
-user=root
-logfile=/var/log/supervisor/supervisord.log
-pidfile=/var/run/supervisord.pid
-
-[program:php-fpm]
-command=php-fpm
-autostart=true
-autorestart=true
-priority=5
-stdout_logfile=/dev/stdout
-stdout_logfile_maxbytes=0
-stderr_logfile=/dev/stderr
-stderr_logfile_maxbytes=0
-
-[program:nginx]
-command=nginx -g 'daemon off;'
-autostart=true
-autorestart=true
-priority=10
-stdout_logfile=/dev/stdout
-stdout_logfile_maxbytes=0
-stderr_logfile=/dev/stderr
-stderr_logfile_maxbytes=0
-
-[program:queue-worker]
-process_name=%(program_name)s_%(process_num)02d
-command=php /var/www/html/artisan queue:work --sleep=3 --tries=3 --max-time=3600
-autostart=true
-autorestart=true
-stopasgroup=true
-killasgroup=true
-user=www-data
-numprocs=2
-redirect_stderr=true
-stdout_logfile=/var/www/html/storage/logs/worker.log
-stopwaitsecs=3600
-EOF
+RUN printf '[supervisord]\n\
+nodaemon=true\n\
+user=root\n\
+logfile=/var/log/supervisor/supervisord.log\n\
+pidfile=/var/run/supervisord.pid\n\
+\n\
+[program:php-fpm]\n\
+command=php-fpm\n\
+autostart=true\n\
+autorestart=true\n\
+priority=5\n\
+stdout_logfile=/dev/stdout\n\
+stdout_logfile_maxbytes=0\n\
+stderr_logfile=/dev/stderr\n\
+stderr_logfile_maxbytes=0\n\
+\n\
+[program:nginx]\n\
+command=nginx -g "daemon off;"\n\
+autostart=true\n\
+autorestart=true\n\
+priority=10\n\
+stdout_logfile=/dev/stdout\n\
+stdout_logfile_maxbytes=0\n\
+stderr_logfile=/dev/stderr\n\
+stderr_logfile_maxbytes=0\n\
+\n\
+[program:queue-worker]\n\
+process_name=%%(program_name)s_%%(process_num)02d\n\
+command=php /var/www/html/artisan queue:work --sleep=3 --tries=3 --max-time=3600\n\
+autostart=true\n\
+autorestart=true\n\
+stopasgroup=true\n\
+killasgroup=true\n\
+user=www-data\n\
+numprocs=2\n\
+redirect_stderr=true\n\
+stdout_logfile=/var/www/html/storage/logs/worker.log\n\
+stopwaitsecs=3600\n' > /etc/supervisor/conf.d/supervisord.conf
 
 # Create startup script
-RUN cat > /usr/local/bin/start.sh <<'EOF'
-#!/bin/sh
-set -e
-
-echo "Starting Laravel application..."
-
-# Wait a moment for any mounted volumes
-sleep 2
-
-# Wait for PostgreSQL to be ready (if using PostgreSQL)
-if [ "$DB_CONNECTION" = "pgsql" ] && [ -n "$DB_HOST" ]; then
-    echo "Waiting for PostgreSQL at $DB_HOST:${DB_PORT:-5432}..."
-    max_tries=30
-    count=0
-    until pg_isready -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "${DB_USERNAME:-postgres}" > /dev/null 2>&1; do
-        count=$((count + 1))
-        if [ $count -gt $max_tries ]; then
-            echo "PostgreSQL is not ready after $max_tries attempts. Continuing anyway..."
-            break
-        fi
-        echo "PostgreSQL is unavailable - waiting (attempt $count/$max_tries)..."
-        sleep 2
-    done
-    echo "PostgreSQL is ready!"
-fi
-
-# Generate application key if not set
-if [ -z "$APP_KEY" ]; then
-    echo "Generating application key..."
-    php artisan key:generate --force
-fi
-
-# Create storage link
-php artisan storage:link --force || true
-
-# Run migrations
-echo "Running migrations..."
-php artisan migrate --force --no-interaction
-
-# Optimize application (config, routes, views, events)
-echo "Optimizing application..."
-php artisan optimize
-
-echo "Application ready!"
-
-# Start supervisord
-exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf
-EOF
+RUN printf '#!/bin/sh\n\
+set -e\n\
+\n\
+echo "Starting Laravel application..."\n\
+\n\
+# Wait a moment for any mounted volumes\n\
+sleep 2\n\
+\n\
+# Wait for PostgreSQL to be ready (if using PostgreSQL)\n\
+if [ "$DB_CONNECTION" = "pgsql" ] && [ -n "$DB_HOST" ]; then\n\
+    echo "Waiting for PostgreSQL at $DB_HOST:${DB_PORT:-5432}..."\n\
+    max_tries=30\n\
+    count=0\n\
+    until pg_isready -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "${DB_USERNAME:-postgres}" > /dev/null 2>&1; do\n\
+        count=$((count + 1))\n\
+        if [ $count -gt $max_tries ]; then\n\
+            echo "PostgreSQL is not ready after $max_tries attempts. Continuing anyway..."\n\
+            break\n\
+        fi\n\
+        echo "PostgreSQL is unavailable - waiting (attempt $count/$max_tries)..."\n\
+        sleep 2\n\
+    done\n\
+    echo "PostgreSQL is ready!"\n\
+fi\n\
+\n\
+# Generate application key if not set\n\
+if [ -z "$APP_KEY" ]; then\n\
+    echo "Generating application key..."\n\
+    php artisan key:generate --force\n\
+fi\n\
+\n\
+# Create storage link\n\
+php artisan storage:link --force || true\n\
+\n\
+# Run migrations\n\
+echo "Running migrations..."\n\
+php artisan migrate --force --no-interaction\n\
+\n\
+# Optimize application (config, routes, views, events)\n\
+echo "Optimizing application..."\n\
+php artisan optimize\n\
+\n\
+echo "Application ready!"\n\
+\n\
+# Start supervisord\n\
+exec /usr/bin/supervisord -c /etc/supervisor/conf.d/supervisord.conf\n' > /usr/local/bin/start.sh
 
 RUN chmod +x /usr/local/bin/start.sh
 
