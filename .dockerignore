@@ -1,70 +1,11 @@
-# Git
 .git
 .gitignore
-.gitattributes
-
-# Development files
-.env
-.env.*
+node_modules
+#.env
+#.env.*
 !.env.example
-
-# Node modules and npm
-node_modules/
-npm-debug.log
-yarn-error.log
-
-# IDE and editor files
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-.DS_Store
-
-# Testing
-tests/
-.phpunit.result.cache
-coverage/
-.pest/
-
-# Build artifacts
-storage/logs/*
-!storage/logs/.gitignore
-storage/framework/cache/*
-!storage/framework/cache/.gitignore
-storage/framework/sessions/*
-!storage/framework/sessions/.gitignore
-storage/framework/views/*
-!storage/framework/views/.gitignore
-
-# Documentation
-README.md
-CLAUDE.md
-*.md
-
-# PHP
-vendor/
-.phpunit.cache
-
-# Laravel specific
-bootstrap/cache/*
-!bootstrap/cache/.gitignore
-public/hot
-public/storage
-
-# Development tools
-phpstan.neon
-phpunit.xml
-pint.json
-rector.php
-art/
-
-# Docker
-docker-compose*.yml
-Dockerfile.dev
-.dockerignore
-
-# Misc
+vendor
+storage
+bootstrap/cache
 *.log
-.cache
-
+.DS_Store
