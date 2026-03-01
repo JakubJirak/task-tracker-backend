@@ -44,7 +44,6 @@ CLAUDE.md
 
 # PHP
 vendor/
-composer.lock
 .phpunit.cache
 
 # Laravel specific
