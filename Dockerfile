@@ -1,21 +1,45 @@
 # Multi-stage build for optimized Laravel API deployment
 FROM php:8.4-fpm-alpine AS base
 
-# Install system dependencies
+# Install system dependencies and build dependencies
 RUN apk add --no-cache \
     git \
     curl \
-    libpng-dev \
-    libzip-dev \
     zip \
     unzip \
-    sqlite-libs \
-    oniguruma-dev \
     nginx \
-    supervisor
+    supervisor \
+    postgresql-client \
+    libpng \
+    libjpeg-turbo \
+    libwebp \
+    freetype \
+    libzip \
+    libpq \
+    oniguruma \
+    libpng-dev \
+    libjpeg-turbo-dev \
+    libwebp-dev \
+    freetype-dev \
+    libzip-dev \
+    postgresql-dev \
+    oniguruma-dev
 
-# Install PHP extensions
-RUN docker-php-ext-install pdo_mysql pdo_sqlite zip mbstring exif pcntl bcmath gd opcache
+# Configure and install PHP extensions
+RUN docker-php-ext-configure gd \
+    --with-freetype \
+    --with-jpeg \
+    --with-webp \
+    && docker-php-ext-install -j$(nproc) \
+    pdo_mysql \
+    pdo_pgsql \
+    zip \
+    mbstring \
+    exif \
+    pcntl \
+    bcmath \
+    gd \
+    opcache
 
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
@@ -37,11 +61,6 @@ RUN chown -R www-data:www-data /var/www/html \
     && chmod -R 755 /var/www/html/storage \
     && chmod -R 755 /var/www/html/bootstrap/cache
 
-# Create SQLite database directory
-RUN mkdir -p /var/www/html/database && \
-    touch /var/www/html/database/database.sqlite && \
-    chown -R www-data:www-data /var/www/html/database && \
-    chmod -R 775 /var/www/html/database
 
 # Configure Nginx
 COPY <<'EOF' /etc/nginx/nginx.conf
@@ -200,6 +219,23 @@ echo "Starting Laravel application..."
 
 # Wait a moment for any mounted volumes
 sleep 2
+
+# Wait for PostgreSQL to be ready (if using PostgreSQL)
+if [ "$DB_CONNECTION" = "pgsql" ] && [ -n "$DB_HOST" ]; then
+    echo "Waiting for PostgreSQL at $DB_HOST:${DB_PORT:-5432}..."
+    max_tries=30
+    count=0
+    until pg_isready -h "$DB_HOST" -p "${DB_PORT:-5432}" -U "${DB_USERNAME:-postgres}" > /dev/null 2>&1; do
+        count=$((count + 1))
+        if [ $count -gt $max_tries ]; then
+            echo "PostgreSQL is not ready after $max_tries attempts. Continuing anyway..."
+            break
+        fi
+        echo "PostgreSQL is unavailable - waiting (attempt $count/$max_tries)..."
+        sleep 2
+    done
+    echo "PostgreSQL is ready!"
+fi
 
 # Generate application key if not set
 if [ -z "$APP_KEY" ]; then
