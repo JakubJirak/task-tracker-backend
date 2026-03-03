@@ -15,6 +15,10 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->get('/user', function (Requ
     return new UserResource($request->user());
 });
 
+Route::get('/health', function () {
+    return response()->json(['message' => 'running']);
+})->name('health');
+
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
     Route::prefix('v1')->group(function () {
         Route::apiResource('tags', TagController::class);
