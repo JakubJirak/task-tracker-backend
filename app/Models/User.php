@@ -28,6 +28,10 @@ final class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    protected $fillable = [
+        'password',
+    ];
+
     /**
      * @var list<string>
      */

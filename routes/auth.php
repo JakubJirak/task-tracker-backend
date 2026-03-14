@@ -1,7 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\EmailVerificationNotificationController;
+use App\Http\Controllers\Auth\MobileAuthController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
@@ -35,3 +38,15 @@ Route::post('/email/verification-notification', [EmailVerificationNotificationCo
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
+
+Route::post('/mobile/register', [MobileAuthController::class, 'register'])
+    ->middleware('guest')
+    ->name('mobile.register');
+
+Route::post('/mobile/login', [MobileAuthController::class, 'login'])
+    ->middleware('guest')
+    ->name('mobile.login');
+
+Route::post('/mobile/logout', [MobileAuthController::class, 'logout'])
+    ->middleware('auth:sanctum')
+    ->name('mobile.logout');
