@@ -27,12 +27,13 @@ RUN composer install --no-dev --optimize-autoloader
 COPY . .
 
 RUN mkdir -p bootstrap/cache
-RUN mkdir -p storage/framework/views
-
-RUN ls -al storage
-
-
-RUN php artisan optimize
+RUN mkdir -p \
+    storage/app/private \
+    storage/app/public \
+    storage/framework/cache/data \
+    storage/framework/sessions \
+    storage/framework/views \
+    storage/logs
 
 FROM base AS final
 
@@ -41,20 +42,22 @@ WORKDIR /var/www
 COPY --from=builder /var/www/vendor ./vendor
 COPY --from=builder /var/www/bootstrap ./bootstrap
 COPY --from=builder /var/www/composer.json ./composer.json
+COPY --from=builder /var/www/artisan ./artisan
+COPY --from=builder /var/www/config ./config
+COPY --from=builder /var/www/database ./database
+COPY --from=builder /var/www/routes ./routes
 COPY --from=builder /var/www/storage ./storage
 COPY --from=builder /var/www/public ./public
 COPY --from=builder /var/www/app ./app
 
-COPY --from=builder /var/www/.env ./.env
+COPY docker/entrypoint.sh /usr/local/bin/entrypoint
+COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 
 RUN chown -R www-data:www-data /var/www \
     && chmod -R 755 /var/www/bootstrap/cache \
-    && chmod -R 755 /var/www/storage
-
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-
-RUN echo "daemon off;" >> /etc/nginx/nginx.conf
+    && chmod -R 755 /var/www/storage \
+    && chmod +x /usr/local/bin/entrypoint
 
 EXPOSE 80
 
-CMD ["sh", "-c", "php-fpm & nginx"]
+CMD ["/usr/local/bin/entrypoint"]
