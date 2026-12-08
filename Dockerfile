@@ -48,10 +48,12 @@ COPY --from=builder /var/www/database ./database
 COPY --from=builder /var/www/routes ./routes
 COPY --from=builder /var/www/storage ./storage
 COPY --from=builder /var/www/public ./public
+COPY --from=builder /var/www/resources ./resources
 COPY --from=builder /var/www/app ./app
 
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+RUN rm -f /etc/nginx/sites-enabled/default
 
 RUN chown -R www-data:www-data /var/www \
     && chmod -R 755 /var/www/bootstrap/cache \
