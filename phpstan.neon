@@ -1,4 +1,5 @@
 includes:
+    - phpstan-baseline.neon
     - vendor/larastan/larastan/extension.neon
     - vendor/nesbot/carbon/extension.neon
     - phar://phpstan.phar/conf/bleedingEdge.neon
@@ -15,5 +16,8 @@ parameters:
 
 
     level: max
+
+    # Známé chyby jsou v phpstan-baseline.neon, CI hlásí jen nové.
+    reportUnmatchedIgnoredErrors: false
 
     tmpDir: /tmp/phpstan

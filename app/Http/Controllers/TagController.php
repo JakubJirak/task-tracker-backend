@@ -69,7 +69,7 @@ final class TagController
         if ($tag->user_id !== Auth::id()) {
             abort(403);
         }
-        
+
         $isUsed = $tag->events()->exists()
             || $tag->tasks()->exists()
             || $tag->projects()->exists();
