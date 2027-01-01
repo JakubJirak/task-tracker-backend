@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Project;
+use DB;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -61,7 +62,7 @@ final class ProjectResource extends JsonResource
         $projectIds[] = $projectId; // Include the current project
 
         // Count tasks for all projects in one query
-        $taskCounts = \DB::table('project_tasks')
+        $taskCounts = DB::table('project_tasks')
             ->whereIn('project_id', $projectIds)
             ->selectRaw('
                 COUNT(*) as total,
@@ -81,7 +82,7 @@ final class ProjectResource extends JsonResource
     private function getAllDescendantProjectIds(int $projectId): array
     {
         $descendants = [];
-        $children = \DB::table('projects')
+        $children = DB::table('projects')
             ->where('parent_id', $projectId)
             ->pluck('id')
             ->toArray();
