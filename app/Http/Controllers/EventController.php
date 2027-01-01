@@ -96,6 +96,10 @@ final class EventController
 
     public function update(EventRequest $request, Event $event): EventResource
     {
+        if ($event->user_id !== Auth::id()) {
+            abort(403);
+        }
+
         $event->update($request->validated());
 
         return new EventResource($event->load('tag'));
