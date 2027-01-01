@@ -1,96 +1,79 @@
-- Blade (this project) version: **[github.com/nunomaduro/laravel-starter-kit](https://github.com/nunomaduro/laravel-starter-kit)**
-- Inertia & React version: **[github.com/nunomaduro/laravel-starter-kit-inertia-react](https://github.com/nunomaduro/laravel-starter-kit-inertia-react)**
+# Task Tracker – API
 
+Backend osobního task trackeru, který umí sledovat i celé projekty: úkoly, události, školní
+termíny, projekty s podprojekty a vlastní barevné tagy. REST API v Laravelu 12 a PHP 8.4,
+přihlášení přes Sanctum (cookies pro web, tokeny pro mobil).
 
-<p align="center">
-    <a href="https://youtu.be/VhzP0XWGTC4" target="_blank">
-        <img src="/art/banner.png" alt="Overview Laravel Starter Kit" style="width:70%;">
-    </a>
-</p>
+| Část | Repozitář |
+| --- | --- |
+| API | tento repozitář |
+| Web (Vue) | [task-tracker-frontend](https://github.com/JakubJirak/task-tracker-frontend) |
+| Mobilní aplikace (Expo) | [task-tracker-mobile](https://github.com/JakubJirak/task-tracker-mobile) |
 
-<p>
-    <a href="https://github.com/nunomaduro/laravel-starter-kit/actions"><img src="https://github.com/nunomaduro/laravel-starter-kit/actions/workflows/tests.yml/badge.svg" alt="Build Status"></a>
-    <a href="https://packagist.org/packages/nunomaduro/laravel-starter-kit"><img src="https://img.shields.io/packagist/dt/nunomaduro/laravel-starter-kit" alt="Total Downloads"></a>
-    <a href="https://packagist.org/packages/nunomaduro/laravel-starter-kit"><img src="https://img.shields.io/packagist/v/nunomaduro/laravel-starter-kit" alt="Latest Stable Version"></a>
-    <a href="https://packagist.org/packages/nunomaduro/laravel-starter-kit"><img src="https://img.shields.io/packagist/l/nunomaduro/laravel-starter-kit" alt="License"></a>
-</p>
+## Vlastní deploy
 
-**Laravel Starter Kit** is an ultra-strict, type-safe [Laravel](https://laravel.com) skeleton engineered for developers who refuse to compromise on code quality. This opinionated starter kit enforces rigorous development standards through meticulous tooling configuration and architectural decisions that prioritize type safety, immutability, and fail-fast principles.
+Potřebujete server s Dockerem. Compose spustí API i PostgreSQL a migrace proběhnou při startu.
 
-## Why This Starter Kit?
+1. Stáhněte repozitář:
 
-Modern PHP has evolved into a mature, type-safe language, yet many Laravel projects still operate with loose conventions and optional typing. This starter kit changes that paradigm by enforcing:
+   ```sh
+   git clone https://github.com/JakubJirak/task-tracker-backend.git
+   cd task-tracker-backend
+   ```
 
-- **100% Type Coverage**: Every method, property, and parameter is explicitly typed
-- **Zero Tolerance for Code Smells**: Rector and PHPStan at maximum strictness catch issues before they become bugs
-- **Immutable-First Architecture**: Data structures favor immutability to prevent unexpected mutations
-- **Fail-Fast Philosophy**: Errors are caught at compile-time, not runtime
-- **Automated Code Quality**: Pre-configured tools ensure consistent, pristine code across your entire team
-- **Just Better Laravel Defaults**: Thanks to **[Essentials](https://github.com/nunomaduro/essentials)** / strict models, auto eager loading, immutable dates, and more...
+2. Vytvořte `.env` a doplňte svoji doménu. Klíč i heslo se vygenerují samy:
 
-This isn't just another Laravel boilerplate—it's a statement that PHP applications can and should be built with the same rigor as strongly-typed languages like Rust or TypeScript.
+   ```sh
+   cat > .env <<EOF
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_KEY=base64:$(openssl rand -base64 32)
+   APP_URL=https://tasks.example.com
+   APP_PORT=127.0.0.1:8080
+   DB_CONNECTION=pgsql
+   DB_DATABASE=task_tracker
+   DB_USERNAME=task_tracker
+   DB_PASSWORD=$(openssl rand -hex 24)
+   EOF
+   ```
 
-## Getting Started
+   `APP_URL` musí být přesně adresa, na které poběží web, jinak nebude fungovat přihlášení.
+   Soubor `.env` nikam nenahrávejte a zazálohujte si ho.
 
-> **Requires [PHP 8.4+](https://php.net/releases/)**.
+3. Spusťte API a ověřte, že odpovídá:
 
-Create your type-safe Laravel application using [Composer](https://getcomposer.org):
+   ```sh
+   docker compose up -d --build
+   curl http://127.0.0.1:8080/api/health
+   ```
 
-```bash
-composer create-project nunomaduro/laravel-starter-kit --prefer-dist example-app
+4. Pokračujte [nasazením webu](https://github.com/JakubJirak/task-tracker-frontend#vlastní-deploy),
+   je tam i nastavení reverzní proxy s HTTPS.
+
+Aktualizace: `git pull && docker compose up -d --build`. Data jsou ve volume `postgres_data`,
+příkaz `docker compose down -v` je smaže.
+
+## Lokální vývoj
+
+Potřebujete PHP 8.4 s rozšířením `pdo_sqlite` a Composer.
+
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
 ```
 
-### Initial Setup
+Aby se dalo přihlásit z webu na `http://localhost:5173`, přidejte do `.env`:
 
-Navigate to your project and complete the setup:
-
-```bash
-cd example-app
-
-# Setup project
-composer setup
-
-# Start the development server
-composer dev
+```dotenv
+FRONTEND_URL=http://localhost:5173
+SANCTUM_STATEFUL_DOMAINS=localhost:5173
 ```
 
-### Optional: Browser Testing Setup
+Pak spusťte `php artisan serve`, API poběží na `http://localhost:8000`. Testy a kontroly spustí
+`composer test`.
 
-If you plan to use Pest's browser testing capabilities:
-
-```bash
-npm install playwright
-npx playwright install
-```
-
-### Verify Installation
-
-Run the test suite to ensure everything is configured correctly:
-
-```bash
-composer test
-```
-
-You should see 100% test coverage and all quality checks passing.
-
-## Available Tooling
-
-### Development
-- `composer dev` - Starts Laravel server, queue worker, log monitoring, and Vite dev server concurrently
-
-### Code Quality
-- `composer lint` - Runs Rector (refactoring), Pint (PHP formatting), and Prettier (JS/TS formatting)
-- `composer test:lint` - Dry-run mode for CI/CD pipelines
-
-### Testing
-- `composer test:type-coverage` - Ensures 100% type coverage with Pest
-- `composer test:types` - Runs PHPStan at level 9 (maximum strictness)
-- `composer test:unit` - Runs Pest tests with 100% code coverage requirement
-- `composer test` - Runs the complete test suite (type coverage, unit tests, linting, static analysis)
-
-### Maintenance
-- `composer update:requirements` - Updates all PHP and NPM dependencies to latest versions
-
-## License
-
-**Laravel Starter Kit** was created by **[Nuno Maduro](https://x.com/enunomaduro)** under the **[MIT license](https://opensource.org/licenses/MIT)**.
+Projekt vychází z [Laravel Starter Kitu](https://github.com/nunomaduro/laravel-starter-kit)
+od Nuna Madura.
