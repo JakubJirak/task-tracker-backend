@@ -33,7 +33,7 @@ final class AppServiceProvider extends ServiceProvider
         });
 
         // Scoped binding for project tasks
-        Route::bind('task', function ($value) {
+        Route::bind('task', function (string $value): ProjectTask|Task {
             $project = request()->route('project');
             if ($project !== null) {
                 // This is a nested route like /projects/{project}/tasks/{task}

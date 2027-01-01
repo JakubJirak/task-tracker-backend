@@ -75,7 +75,7 @@ final class EventController
         );
     }
 
-    public function store(EventRequest $request)
+    public function store(EventRequest $request): EventResource
     {
         $event = Event::create([
             ...$request->validated(),
@@ -85,7 +85,7 @@ final class EventController
         return new EventResource($event->load('tag'));
     }
 
-    public function show(Event $event)
+    public function show(Event $event): EventResource
     {
         if ($event->user_id !== Auth::id()) {
             abort(403);
@@ -94,14 +94,18 @@ final class EventController
         return new EventResource($event->load('tag'));
     }
 
-    public function update(EventRequest $request, Event $event)
+    public function update(EventRequest $request, Event $event): EventResource
     {
+        if ($event->user_id !== Auth::id()) {
+            abort(403);
+        }
+
         $event->update($request->validated());
 
         return new EventResource($event->load('tag'));
     }
 
-    public function destroy(Event $event)
+    public function destroy(Event $event): JsonResponse
     {
         if ($event->user_id !== Auth::id()) {
             abort(403);
