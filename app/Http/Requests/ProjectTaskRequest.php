@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 final class ProjectTaskRequest extends FormRequest
 {
@@ -15,7 +16,7 @@ final class ProjectTaskRequest extends FormRequest
             'description' => ['nullable'],
             'is_completed' => ['boolean'],
             'completed_at' => ['nullable', 'date'],
-            'project_id' => ['required', 'exists:projects,id'],
+            'project_id' => ['required', Rule::exists('projects', 'id')->where('user_id', $this->user()?->id)],
         ];
     }
 
