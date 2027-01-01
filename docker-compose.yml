@@ -27,13 +27,15 @@ services:
       - SESSION_DRIVER=database
       - QUEUE_CONNECTION=database
       - CACHE_STORE=database
+      - LOG_CHANNEL=${LOG_CHANNEL:-stderr}
     volumes:
       # Persist SQLite database
       - ./database:/var/www/html/database
       # Persist storage (logs, uploads, etc.)
       - ./storage:/var/www/html/storage
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - task-tracker-network
     restart: unless-stopped
