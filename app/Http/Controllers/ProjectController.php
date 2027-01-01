@@ -8,7 +8,6 @@ use App\Http\Requests\ProjectRequest;
 use App\Http\Resources\ProjectResource;
 use App\Models\Project;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\Auth;
 
 final class ProjectController
@@ -33,7 +32,6 @@ final class ProjectController
             'uncompleted' => ProjectResource::collection($uncompleted),
         ]);
     }
-
 
     public function store(ProjectRequest $request): ProjectResource
     {
